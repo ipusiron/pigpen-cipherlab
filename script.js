@@ -210,33 +210,35 @@ function updateGlyphButtons() {
 
 const copyButton = document.getElementById("copyButton");
 const copyToast = document.getElementById("copyToast");
-let copyMessage = 'copy.success';
+let copyMessage = null;
+let copyRequest = 0;
+let copyTimer;
+
+function clearCopy() {
+  copyRequest++;
+  clearTimeout(copyTimer);
+  copyMessage = null;
+  copyToast.classList.remove('show', 'error');
+  copyToast.textContent = '';
+}
 
 copyButton.addEventListener("click", async () => {
   const text = decryptedText.textContent;
-  
-  if (text.length === 0) {
-    return;
-  }
-  
+  clearCopy();
+  if (!text) return;
+  const request = copyRequest;
   try {
     await navigator.clipboard.writeText(text);
-    
+    if (request !== copyRequest) return;
     copyMessage = 'copy.success';
-    copyToast.textContent = i18n.t(copyMessage);
-    copyToast.classList.remove('error');
-    copyToast.classList.add("show");
-    
-    // 2秒後にトーストを非表示
-    setTimeout(() => {
-      copyToast.classList.remove("show");
-    }, 2000);
-    
-  } catch (err) {
+    copyTimer = setTimeout(clearCopy, 2000);
+  } catch {
+    if (request !== copyRequest) return;
     copyMessage = 'copy.failure';
-    copyToast.textContent = i18n.t(copyMessage);
-    copyToast.classList.add('show', 'error');
+    copyToast.classList.add('error');
   }
+  copyToast.textContent = i18n.t(copyMessage);
+  copyToast.classList.add('show');
 });
 
 resetButton.addEventListener("click", () => {
@@ -269,7 +271,10 @@ function updateAlphabetReference() {
 const keyMappingImage = document.getElementById("keyMappingImage");
 
 function renderReading() {
-  decryptedText.textContent = PigpenCore.decodeWith(state.decodeItems, currentTable);
+  const text = PigpenCore.decodeWith(state.decodeItems, currentTable);
+  if (decryptedText.textContent !== text) clearCopy();
+  decryptedText.textContent = text;
+  copyButton.disabled = !text;
   const sequence = document.getElementById('decodeSequence');
   sequence.replaceChildren();
   sequence.setAttribute('aria-label', i18n.t('decode.sequence'));
@@ -328,6 +333,7 @@ function renderRanking() {
   table.replaceChildren();
   const hasSymbols = state.decodeItems.some(s => s !== ' ' && s !== '\n');
   table.hidden = !hasSymbols;
+  table.parentElement.hidden = !hasSymbols;
   if (!hasSymbols) {
     status.textContent = i18n.t('rank.empty');
     return;
@@ -401,7 +407,7 @@ function render() {
   encryptText(result);
   updateWarningMessage(result);
   renderReading();
-  copyToast.textContent = i18n.t(copyMessage);
+  if (copyMessage) copyToast.textContent = i18n.t(copyMessage);
   renderExercise();
 }
 

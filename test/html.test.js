@@ -41,7 +41,49 @@ test('decode stores symbols and draws their model geometry', () => {
   assert.match(script, /delButton\.type = 'button'/);
   assert.match(html, /id="decryptedText" aria-live="polite"/);
   assert.match(html, /id="copyToast" aria-live="polite"/);
+  assert.match(html, /id="copyToast"[^>]*><\/div>/);
+  assert.match(html, /id="copyButton"[^>]*disabled/);
+  assert.match(html, /aria-labelledby="rankingHeading" tabindex="0"><table id="variantRanking"/);
+  assert.match(fs.readFileSync(path.join(root, 'style.css'), 'utf8'), /#variantRanking\s*\{\s*min-width: 38rem/);
   assert.equal((html.match(/class="reading-glyph"/g) || []).length, 18);
+});
+
+test('copy notices belong to the current reading and latest request', async () => {
+  const timers = new Set();
+  const jobs = [];
+  const classes = new Set();
+  const toast = { classList: {
+    add: (...names) => names.forEach(name => classes.add(name)),
+    remove: (...names) => names.forEach(name => classes.delete(name))
+  } };
+  const button = { addEventListener(type, handler) { this[type] = handler; } };
+  const context = {
+    document: { getElementById: id => id === 'copyButton' ? button : toast },
+    navigator: { clipboard: { writeText: () => new Promise((resolve, reject) => jobs.push({ resolve, reject })) } },
+    i18n: { t: key => key }, decryptedText: { textContent: 'ABC' },
+    setTimeout: fn => { timers.add(fn); return fn; }, clearTimeout: fn => timers.delete(fn)
+  };
+  require('node:vm').runInNewContext(script.slice(script.indexOf('const copyButton ='), script.indexOf('resetButton.addEventListener')), context);
+  const first = button.click();
+  const second = button.click();
+  jobs[1].resolve();
+  await second;
+  jobs[0].reject();
+  await first;
+  assert.equal(toast.textContent, 'copy.success');
+  assert.equal(timers.size, 1);
+  const third = button.click();
+  jobs[2].reject();
+  await third;
+  assert.equal(toast.textContent, 'copy.failure');
+  assert.equal(timers.size, 0);
+  const fourth = button.click();
+  context.clearCopy();
+  jobs[3].resolve();
+  await fourth;
+  assert.equal(toast.textContent, '');
+  assert.equal(classes.size, 0);
+  assert.match(script, /if \(decryptedText\.textContent !== text\) clearCopy\(\)/);
 });
 
 test('DOM rendering has no HTML injection, inline styles or alert', () => {

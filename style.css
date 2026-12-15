@@ -933,6 +933,15 @@ header {
   border-collapse: collapse;
 }
 
+/* The six ranking columns scroll together on narrow screens. */
+#variantRanking {
+  min-width: 38rem;
+}
+
+#variantRanking td:nth-child(3) {
+  min-width: 10rem;
+}
+
 .table-scroll th,
 .table-scroll td {
   padding: 0.5rem;
