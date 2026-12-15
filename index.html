@@ -133,14 +133,14 @@
         <div id="decryptedText" aria-live="polite" class="output-text"></div>
         <p id="decodeUnknown" hidden></p>
         <div class="result-buttons">
-          <button type="button" id="copyButton" data-i18n="ui.17">コピー</button>
+          <button type="button" id="copyButton" data-i18n="ui.17" disabled>コピー</button>
           <button type="button" id="resetButton" data-i18n="ui.18">リセット</button>
-          <div id="copyToast" aria-live="polite" class="copy-toast" data-i18n="copy.success">コピーしました</div>
+          <div id="copyToast" aria-live="polite" class="copy-toast"></div>
         </div>
       </div>
-      <h3 data-i18n="rank.heading">どの換字表で読めるか</h3>
+      <h3 id="rankingHeading" data-i18n="rank.heading">どの換字表で読めるか</h3>
       <p id="rankStatus" aria-live="polite"></p>
-      <div class="table-scroll"><table id="variantRanking"></table></div>
+      <div class="table-scroll" role="region" aria-labelledby="rankingHeading" tabindex="0"><table id="variantRanking"></table></div>
       <p data-i18n="rank.note">英語らしさは文字頻度だけの目安です。短い列では外れることがあります。読めない記号（?）が少ない表を先に並べます。</p>
     </section>
 
